@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旋钮随动台 · 舵机信号模拟器</title>
+<style>
+:root{color-scheme:light;--ink:#182e3c;--blue:#234fc0;--muted:#4f6470;--line:#c9d4d9;--paper:#f4f7f8;--signal:#dd673f}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Instrument Sans","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1190px;margin:auto;padding:30px clamp(18px,4vw,58px) 28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(29px,4vw,45px);letter-spacing:-.06em;line-height:1.22}
+header p{color:var(--muted);font-size:14px;margin-top:7px}
+.hardware{display:flex;align-items:center;gap:10px;font:600 14px "IBM Plex Mono",Consolas,monospace;color:#3c5262}
+.hardware:before{content:"";width:29px;height:3px;background:var(--blue)}
+.panel{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(275px,.9fr);border:1px solid #aebfc7;border-radius:14px;overflow:hidden;background:white;box-shadow:0 8px 25px #233e4e0d}
+.stage{background:#284957;color:white;display:flex;flex-direction:column;justify-content:center;min-width:0;position:relative}
+.stage canvas{width:100%;height:auto;display:block;aspect-ratio:640/395}
+.stagefoot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 24px 17px;font-size:12px;background:#284957;color:#e4edf1}
+.stagefoot output{font:600 21px "IBM Plex Mono",Consolas,monospace;margin-left:9px;color:white}
+.controls{padding:clamp(22px,3vw,38px);display:flex;flex-direction:column;justify-content:center}
+h2{font-size:19px;letter-spacing:-.03em}
+.sub{font-size:12px;color:var(--muted)}
+.inputval{display:flex;align-items:baseline;gap:8px;margin-top:17px}
+.inputval output{font:600 clamp(35px,4vw,49px)/1.08 "IBM Plex Mono",Consolas,monospace;letter-spacing:-3px}
+.inputval span{font-size:14px;color:var(--muted)}
+input[type=range]{accent-color:var(--blue);width:100%;height:27px;cursor:pointer;margin:14px 0 0;direction:ltr}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font:12px Consolas,monospace}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:19px}
+button{cursor:pointer;font:inherit;border:1px solid #a9bbc4;border-radius:6px;background:#fff;color:var(--ink);padding:8px 6px;font-size:13px}
+button:hover{background:#e8eff6}
+button[aria-pressed=true]{background:#e4ecff;color:#1c429b;border-color:#7998dc}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #cb6c31;outline-offset:3px}
+.sweep{background:var(--blue);color:white;border-color:var(--blue);margin-top:9px;font-weight:bold;padding:10px}
+.sweep:hover{background:#183f9e}
+.controlnote{font-size:12px;line-height:1.7;color:var(--muted);margin-top:15px}
+.signals{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(275px,.9fr);gap:0;margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scope{padding:19px 22px 15px;min-width:0}
+.scopehead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.scope canvas{display:block;width:100%;aspect-ratio:570/94;margin-top:10px}
+.reading{border-left:1px solid var(--line);padding:14px 24px;display:grid;align-content:center}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid #e5eaed;font-size:13px}
+.row:last-child{border:0}
+.row output{white-space:nowrap;font:600 16px Consolas,monospace;color:#183957}
+details{font-size:13px;line-height:1.7;color:var(--muted);margin:14px 2px 0;max-width:90ch}
+summary{cursor:pointer;color:#26465b;font-weight:600;width:max-content}
+details p{margin:6px 0}
+footer{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:#526775;margin-top:16px}
+.numeric{font-variant-numeric:tabular-nums}
+
+@media(max-width:750px){main{padding-top:19px}
+header{margin-bottom:15px}
+.panel,.signals{grid-template-columns:1fr}
+.controls{padding:18px 22px}
+.inputval{margin-top:6px}
+.keys{margin-top:10px}
+.controlnote{margin-top:8px}
+.reading{border-left:0;border-top:1px solid var(--line)}
+.stagefoot{padding:4px 15px 12px}
+.scope{padding:16px}
+.hardware{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>旋钮随动台</h1><p>拖动旋钮，观察脉冲宽度与指针角度的变化。</p></div><div class="hardware">行为仿真 · 10 位输入 / 50 Hz</div></header>
+<section class="panel" aria-label="指针与旋钮">
+  <div class="stage"><canvas id="gauge" width="640" height="395" aria-label="从输出轴上方观察的舵机表盘，正角在左"></canvas>
+  <div class="stagefoot"><span>模型轴角<output id="shaft">0.0°</output></span><span>俯视输出轴 · 逆时针为正</span></div></div>
+  <div class="controls"><h2><label for="knob">旋钮输入</label></h2>
+    <div class="inputval"><output id="inputVolt" for="knob">2.50</output><span>V</span></div>
+    <input id="knob" type="range" min="0" max="1023" step="1" value="512" aria-label="旋钮电位器">
+    <div class="ends"><span>0 V</span><span>5 V</span></div>
+    <div class="keys"><button data-code="0">低端</button><button data-code="512">中位</button><button data-code="1023">高端</button></div>
+    <button id="sweep" class="sweep">运行一次往返</button><p class="controlnote">拖动滑块或用方向键微调。往返测试依次经过低端、高端，再回到中位。</p>
+  </div>
+</section>
+<section class="signals" aria-label="控制器观测值">
+  <div class="scope"><div class="scopehead"><h2>D9 脉冲</h2><span class="sub">模型波形 · 最近三帧</span></div><canvas id="trace" width="570" height="94" aria-label="最近三个完整的模拟脉冲"></canvas></div>
+  <div class="reading"><div class="row"><span>A0 采样值</span><output id="adc">—</output></div><div class="row"><span>位置命令</span><output id="command">—</output></div><div class="row"><span>D9 高电平</span><output id="width">—</output></div><div class="row"><span>D9 帧周期</span><output id="period">—</output></div></div>
+</section>
+<details><summary>读数和模型说明</summary>
+  <p>输入码范围为 0 到 1023。模型每 20 ms 读取一次输入，先取整得到 0 到 180° 的位置命令，再映射到 900 至 2100 µs 的脉冲。高电平读数取自最近完成的脉冲。</p>
+  <p>指针以 1500 µs 为零位，脉宽每增加 10 µs 对应 1°。模型限速 500°/s，脉宽相对上次接受值变化不足 10 µs 时保持原目标。页面仅模拟信号和运动，不运行固件、不连接硬件。低帧率下演示会减速。</p>
+</details>
+<footer><span>位置命令 0–180°</span><span>模型范围 −60° 至 +60°　/　模拟频率 50 Hz</span></footer>
+</main>
+<script src="model.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
